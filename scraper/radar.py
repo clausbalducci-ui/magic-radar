@@ -4,6 +4,7 @@ Gira ogni ora su GitHub Actions. Ricorda cosa ha già visto (data/state.json),
 così segna le liste nuove e manda su Telegram solo quello che non ha già mandato.
 """
 import json, os, re, sys, time, datetime as dt
+from urllib.parse import urljoin
 from pathlib import Path
 import requests
 from zoneinfo import ZoneInfo
@@ -34,6 +35,8 @@ def fetch(url):
                 time.sleep(1.2)
                 return r.text
             log("http", r.status_code, url)
+        except requests.exceptions.InvalidURL as e:
+            log("err", e, url); return ""
         except Exception as e:
             log("err", e, url)
         time.sleep(3 * (attempt + 1))
@@ -54,6 +57,10 @@ txt = lambda el: re.sub(r"\s+", " ", el.get_text(" ", strip=True)).replace("\xa0
 def parse_record(s):
     m = re.search(r"\((\d+)\s*-\s*(\d+)(?:\s*-\s*(\d+))?\)", s.replace("\xa0", " "))
     return (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)) if m else (0, 0, 0)
+
+
+def absu(u):
+    return urljoin(BASE + "/", u.split("#")[0])
 
 
 def deck_id(url):
@@ -93,7 +100,7 @@ def parse_archetype(html, archetype):
             date = dt.datetime.strptime(f"{dm.group(1)} {dm.group(2)} {y}", "%d %b %Y").date()
             if not dm.group(3) and date > NOW.date() + dt.timedelta(days=2):
                 date = date.replace(year=y - 1)
-        out.append(dict(id=deck_id(a["href"]), url=a["href"], name=txt(a) or "deck", player=by,
+        out.append(dict(id=deck_id(a["href"]), url=absu(a["href"]), name=txt(a) or "deck", player=by,
                         archetype=archetype, rank=rank, w=w, l=l, d=d,
                         event=txt(ev_td), source=source, players=players,
                         spicy=int(spicy.group(1)) if spicy else None,
@@ -120,7 +127,7 @@ def parse_league(html, url):
         w, l, d = parse_record(txt(tds[0]))
         by = txt(tds[1].find(class_="text-capitalize")).removeprefix("by ").strip()
         arch = txt(tds[2].find("span", class_="small")) if len(tds) > 2 else ""
-        out.append(dict(id=deck_id(a["href"]), url=a["href"], name=txt(a) or "deck", player=by,
+        out.append(dict(id=deck_id(a["href"]), url=absu(a["href"]), name=txt(a) or "deck", player=by,
                         archetype=arch or "Non classificato", rank=f"{w}-{l}", w=w, l=l, d=d,
                         event=title, event_url=url, source="MTGO", players=None, spicy=None,
                         date=date, price=paper_price(tds[1])))
@@ -212,7 +219,8 @@ def main():
     league_urls = []
     for page in (1, 2):
         html = fetch(f"{BASE}/{fmt}/tournaments" + (f"/page:{page}" if page > 1 else ""))
-        for u in re.findall(r'href="(https://mtgdecks\.net/%s/mtgo-[a-z0-9-]*league[a-z0-9-]*-tournament-\d+)"' % fmt, html):
+        for u in re.findall(r'href="((?:https?://mtgdecks\.net)?/%s/mtgo-[a-z0-9-]*league[a-z0-9-]*-tournament-\d+)"' % fmt, html):
+            u = absu(u)
             if u not in league_urls:
                 league_urls.append(u)
     league = []
