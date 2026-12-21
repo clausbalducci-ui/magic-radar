@@ -253,7 +253,7 @@ function league(){
  const mineN=lg.filter(x=>x.archetype===tr).length;
  $('lgCall').innerHTML=mineN?`<b>${mineN} ${esc(tr)} tra i 5-0.</b> Tocca la riga dorata.`:`<b>Nessuna ${esc(tr)} tra i ${lg.length} 5-0.</b> Appena ne esce una, il Radar te la manda subito su Telegram.`;
  $('events').innerHTML=Object.entries(evs).map(([u,e])=>{const c={};e.items.forEach(x=>(c[x.archetype]=c[x.archetype]||[]).push(x));const rows=Object.entries(c).sort((a,b)=>b[1].length-a[1].length);if(!c[tr])rows.push([tr,[]]);const mx=Math.max(...rows.map(r=>r[1].length));
- return `<div class="ev"><h3>${esc(e.name)}</h3><span class="mute small">${fmtDate(e.date)} · ${e.items.length} liste 5-0 · <a href="${esc(u)}" target="_blank" rel="noopener">apri su mtgdecks</a></span><div class="meta">${rows.map(([a,xs])=>`<button class="mrow ${a===tr?'me':''}" data-arch="${esc(a)}" ${xs.length?'':'disabled'}><i ${bg(xs[0]?.key)}></i><span>${esc(a)}</span><span class="b" style="width:${xs.length?xs.length/mx*100:2}%"></span><b>${xs.length}</b></button>`).join('')}</div></div>`}).join('')||'<div class="empty">Nessuna League letta.</div>'}
+ return `<div class="ev"><h3>League del ${fmtDate(e.date)}</h3><span class="mute small">${esc(e.name)} · ${e.items.length} liste 5-0 · <a href="${esc(u)}" target="_blank" rel="noopener">apri su mtgdecks</a></span><div class="meta">${rows.map(([a,xs])=>`<button class="mrow ${a===tr?'me':''}" data-arch="${esc(a)}" ${xs.length?'':'disabled'}><i ${bg(xs[0]?.key)}></i><span>${esc(a)}</span><span class="b" style="width:${xs.length?xs.length/mx*100:2}%"></span><b>${xs.length}</b></button>`).join('')}</div></div>`}).join('')||'<div class="empty">Nessuna League letta.</div>'}
 
 const COINS={bitcoin:'BTC',ethereum:'ETH',solana:'SOL',ripple:'XRP'};
 let CR={};
