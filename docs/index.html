@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Magic Radar</title>
-<meta name="description" content="Magic Radar controlla ogni ora i risultati Pauper e ti avvisa quando il tuo mazzo fa 5-0.">
+<meta name="description" content="Magic Radar controlla ogni ora i risultati Pauper, ti avvisa quando il tuo mazzo fa 5-0 e calcola il mulligan rate della tua lista.">
 <meta name="theme-color" content="#110f16">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -33,20 +33,21 @@ a{color:inherit}button,select,input{font:inherit;font-size:16px;color:inherit}bu
 .top{position:sticky;top:0;z-index:20;background:#110f16e6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px}
 .logo{display:flex;align-items:center;gap:10px;font-family:Cinzel,serif;font-weight:800;font-size:20px;text-decoration:none}
-.tabs{display:flex;gap:4px}.tabs a{padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;color:var(--mute)}.tabs a[aria-current]{background:var(--card);color:var(--ink)}
+.tabs{display:flex;gap:4px}.tabs a{padding:10px 11px;border-radius:10px;text-decoration:none;font-weight:700;color:var(--mute)}.tabs a[aria-current]{background:var(--card);color:var(--ink)}
 .status{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px}.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px #3ecf8e33;flex:none}
 .bnav{display:none}
-@media(max-width:760px){.tabs{display:none}.status span{display:none}.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:20;background:#16131ef2;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.bnav a{display:grid;place-items:center;gap:2px;min-height:60px;text-decoration:none;font-size:11px;font-weight:700;color:var(--mute)}.bnav a[aria-current]{color:var(--ink)}.bnav svg{width:22px;height:22px}}
+@media(max-width:760px){.tabs{display:none}.status span{display:none}.bnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;bottom:0;left:0;right:0;z-index:20;background:#16131ef2;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.bnav a{display:grid;place-items:center;gap:2px;min-height:60px;text-decoration:none;font-size:11px;font-weight:700;color:var(--mute)}.bnav a[aria-current]{color:var(--ink)}.bnav svg{width:22px;height:22px}}
 </style>
 <header class="top"><div class="wrap">
 <a class="logo" href="#radar"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#e0457b" stroke-width="2.5"/><circle cx="16" cy="16" r="8" fill="none" stroke="#f1edf7" stroke-width="2"/><path d="M16 16L28 8" stroke="#e0457b" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#f1edf7"/></svg>Magic Radar</a>
-<nav class="tabs" id="tabs"><a href="#radar">Radar</a><a href="#liste">Liste</a><a href="#league">League 5-0</a><a href="#crypto">Crypto</a><a href="#regole">Regole</a></nav>
+<nav class="tabs" id="tabs"><a href="#radar">Radar</a><a href="#liste">Liste</a><a href="#league">League 5-0</a><a href="#mazzo">Mazzo</a><a href="#crypto">Crypto</a><a href="#regole">Regole</a></nav>
 <div class="status"><i class="dot" id="dot"></i><span id="upd">Carico…</span></div>
 </div></header>
 <nav class="bnav" id="bnav">
 <a href="#radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-5"/></svg>Radar</a>
 <a href="#liste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>Liste</a>
 <a href="#league"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>5-0</a>
+<a href="#mazzo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="10" height="14" rx="2"/><rect x="11" y="3" width="10" height="14" rx="2"/></svg>Mazzo</a>
 <a href="#crypto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Crypto</a>
 <a href="#regole"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Regole</a>
 </nav>
@@ -171,6 +172,265 @@ form.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170
 <div class="tg"><div><h3 style="font-size:24px">Il messaggio delle 8:00</h3><p class="mute">Il Radar controlla ogni ora. Alle 8 manda il riepilogo su Telegram, e se il tuo mazzo fa 5-0 te lo dice subito. Qui sotto, il messaggio di oggi con le tue regole.</p></div><div class="bubble" id="bubble"></div></div>
 </div></section>
 </main>
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--bg2);border-radius:var(--r);padding:16px;display:grid;gap:12px}
+.panel h3{font-size:20px}
+.step{display:flex;align-items:center;gap:10px}.step i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:14px/1.4 ui-monospace,Menlo,monospace;padding:10px}
+.row2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px}
+.sum{display:flex;flex-wrap:wrap;gap:6px}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.big b{font-family:Cinzel,serif;font-size:clamp(44px,9vw,64px);line-height:1;color:var(--acc)}.big span{color:var(--mute)}
+.bars{display:grid;gap:8px}.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px}.bar div{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar div i{display:block;height:100%;background:var(--ok);border-radius:7px}.bar b{text-align:right}
+.bar.m div i{background:var(--acc)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}.tbl th{color:var(--mute);font-weight:700;font-size:12px}.tbl td:not(:first-child),.tbl th:not(:first-child){text-align:right}
+.hand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+@media(max-width:600px){.hand{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.hand .cardv{transition:opacity .2s,transform .2s}.hand .cardv.bot{opacity:.28;transform:translateY(8px)}
+.verdict{font-weight:800;font-size:18px}.verdict.k{color:var(--ok)}.verdict.m{color:#ff6b8a}
+.note{font-size:13px;color:var(--mute)}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,140px),1fr));gap:10px}
+.res a{text-decoration:none;display:grid;gap:4px;font-size:12px}.res a .cardv{aspect-ratio:488/680}
+.badge{display:inline-block;background:var(--gold);color:#111;border-radius:6px;padding:1px 6px;font-weight:800;font-size:11px}
+</style>
+<section class="view" id="v-mazzo"><div class="wrap sec">
+<div class="sech"><div><h2>Laboratorio mazzo</h2><p class="mute" style="margin:6px 0 0">Numeri esatti, non opinioni. Le tue regole di mulligan, la probabilità di ogni mano e carte legali in Pauper verificate su Scryfall.</p></div></div>
+<div class="lab">
+<div style="display:grid;gap:20px">
+<div class="panel">
+<div class="step"><i>1</i><h3>La lista</h3></div>
+<label>Parti da una lista del Radar<select id="labSrc"></select></label>
+<label>…oppure incolla la tua (formato MTGO o Arena)<textarea id="labTxt" placeholder="4 Glint Hawk&#10;4 Kor Skyfisher&#10;…&#10;&#10;Sideboard&#10;4 Dust to Dust"></textarea></label>
+<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="labLoad" type="button">Carica la lista</button></div>
+<div class="sum" id="labSum"></div>
+</div>
+<div class="panel">
+<div class="step"><i>2</i><h3>Le tue regole di mano</h3></div>
+<div class="chips2" id="presets"></div>
+<p class="note" style="margin:0">Una mano si tiene solo se rispetta tutte le regole. Col mulligan London peschi 7 e metti sotto le carte in più scegliendo le migliori.</p>
+<div class="row2">
+<label>Terre minime<select id="rLmin"></select></label>
+<label>Terre massime<select id="rLmax"></select></label>
+<label>Almeno N magie…<select id="rK"></select></label>
+<label>…che costano al massimo<select id="rC"><option value="1">1 mana</option><option value="2">2 mana</option><option value="3">3 mana</option></select></label>
+<label>Con almeno una copia di<select id="rReq"><option value="">nessuna carta in particolare</option></select></label>
+<label>…e anche di<select id="rReq2"><option value="">nessun'altra</option></select></label>
+<label style="grid-column:1/-1;display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" id="rOne" style="width:24px;min-height:24px"> Tieni anche le mani con 1 sola terra se hanno almeno 3 magie economiche</label>
+<label>Tieni qualsiasi mano da<select id="rFloor"><option value="6">6 carte</option><option value="5">5 carte</option><option value="4" selected>4 carte</option><option value="3">3 carte</option><option value="0">mai, vai fino a 0</option></select></label>
+</div>
+</div>
+</div>
+<div style="display:grid;gap:20px">
+<div class="panel" id="labOut">
+<div class="step"><i>3</i><h3>Il tuo mulligan rate</h3></div>
+<div class="empty" id="labEmpty">Carica una lista per vedere i numeri.</div>
+<div id="labRes" hidden>
+<div class="big"><b id="mRate">–</b><span>delle mani da 7 vanno al mulligan</span></div>
+<p class="note" id="mExact"></p>
+<div class="bars" id="mBars"></div>
+<p class="note" id="mAvg"></p>
+<div class="secT" style="margin-top:8px">Terre in campo in tempo</div>
+<table class="tbl"><thead><tr><th>Obiettivo</th><th>Se inizi</th><th>Se peschi</th></tr></thead><tbody id="mLand"></tbody></table>
+<p class="note">Probabilità esatte sulle prime carte del mazzo, senza contare il mulligan.</p>
+</div>
+</div>
+<div class="panel">
+<div class="step"><i>4</i><h3>Prova una mano</h3></div>
+<div class="hand" id="hand"></div>
+<div class="verdict" id="verdict"></div>
+<div class="note" id="why"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="hNew" type="button">Nuova mano da 7</button><button class="chip" id="hMull" type="button">Mulligan</button></div>
+</div>
+</div>
+</div>
+
+<div class="lab" style="margin-top:20px">
+<div class="panel"><div class="step"><i>5</i><h3>Confronta le strategie</h3></div>
+<p class="note" style="margin:0">Le regole di mulligan che usano i giocatori, provate sulla tua lista. 20.000 partite simulate per ognuna.</p>
+<div class="scroll"><table class="tbl"><thead><tr><th>Strategia</th><th>Tieni a 7</th><th>Parti con 6+</th><th>Carte medie</th></tr></thead><tbody id="cmp"></tbody></table></div>
+<p class="note" id="cmpNote"></p></div>
+<div class="panel"><div class="step"><i>6</i><h3>Terre e colori: la matematica di Karsten</h3></div>
+<div id="karsten" class="note">Carica una lista.</div></div>
+</div>
+<div class="panel" style="margin-top:20px"><div class="step"><i>7</i><h3>Cosa consigliano i giocatori</h3></div>
+<ul id="tips" style="margin:0;padding-left:18px;display:grid;gap:8px"></ul></div>
+
+<div class="panel" style="margin-top:20px">
+<div class="step"><i>8</i><h3>Cerca carte legali in Pauper</h3></div>
+<p class="note" style="margin:0">Ogni risultato viene da Scryfall con il filtro legalità Pauper: niente carte inventate o bannate. I testi delle carte sono in inglese.</p>
+<div class="chips2" id="fnChips"></div>
+<div class="row2">
+<label>Nome o testo (inglese)<input id="sTxt" placeholder="es. draw a card" autocomplete="off"></label>
+<label>Colori<select id="sCol"><option value="deck">Solo i colori del mazzo</option><option value="">Tutti</option><option value="w">Bianco</option><option value="b">Nero</option><option value="wb">Bianco-nero</option><option value="u">Blu</option><option value="r">Rosso</option><option value="g">Verde</option><option value="c">Incolore</option></select></label>
+<label>Tipo<select id="sType"><option value="">Qualsiasi</option><option value="creature">Creatura</option><option value="instant">Istantaneo</option><option value="sorcery">Stregoneria</option><option value="artifact">Artefatto</option><option value="enchantment">Incantesimo</option><option value="land">Terra</option></select></label>
+<label>Costo massimo<select id="sCmc"><option value="">Qualsiasi</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+<label>Ordina<select id="sOrd"><option value="cmc">Costo</option><option value="name">Nome</option><option value="released">Più recenti</option></select></label>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="sGo" type="button">Cerca</button><span class="note" id="sInfo"></span></div>
+<div class="res" id="sRes"></div>
+</div>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+let DECK=[],INFO={},SIM=0,HAND=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST={get(k,d){try{const v=localStorage.getItem('mr.lab.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mr.lab.'+k,JSON.stringify(v))}catch(e){}}};
+const pct=x=>(x*100).toLocaleString('it-IT',{maximumFractionDigits:1,minimumFractionDigits:1})+'%';
+for(const[i,a,b,d]of[['rLmin',0,7,2],['rLmax',0,7,3],['rK',0,7,2]])$(i).innerHTML=Array.from({length:b-a+1},(_,n)=>`<option ${n+a===d?'selected':''}>${n+a}</option>`).join('');
+
+function parse(t){const out=[];let side=false,blank=0;for(let l of t.split(/\r?\n/)){l=l.trim();if(!l){if(out.length)side=true;continue}if(/^(sideboard|side|sb:?)$/i.test(l)){side=true;continue}if(/^(deck|maindeck|companion|commander)$/i.test(l))continue;l=l.replace(/^SB:\s*/i,()=>{side=true;return''});const m=l.match(/^(\d+)x?\s+(.+?)(\s+\([A-Z0-9]+\)\s*\S*)?$/i);if(m)out.push({q:+m[1],card:m[2].trim(),sec:side?'Sideboard':'Main'})}return out}
+async function info(names){
+ const D=window.MR?.D,miss=[];
+ for(const n of names){const c=INFO[n]||D?.cards?.[n];if(c&&c.type){INFO[n]=c}else miss.push(n)}
+ for(const n of miss){try{const r=await fetch('https://api.scryfall.com/cards/named?exact='+encodeURIComponent(n.split(' // ')[0]));if(r.ok){const c=await r.json(),im=c.image_uris||c.card_faces?.[0]?.image_uris||{};INFO[n]={img:im.normal,art:im.art_crop,cost:c.mana_cost||c.card_faces?.[0]?.mana_cost||'',type:c.type_line||'',cmc:c.cmc||0,legal:c.legalities?.pauper}}}catch(e){}await new Promise(r=>setTimeout(r,110))}
+}
+const isLand=c=>/\bLand\b/.test((INFO[c.card]||{}).type||'')&&!/\/\//.test((INFO[c.card]||{}).type||'');
+const cmc=c=>(INFO[c.card]||{}).cmc||0;
+async function load(list,label){
+ DECK=list.filter(c=>c.sec!=='Sideboard');if(!DECK.length){$('labSum').innerHTML='<span class="pill">Nessuna carta riconosciuta</span>';return}
+ $('labSum').innerHTML='<span class="pill">Leggo le carte su Scryfall…</span>';
+ await info([...new Set(list.map(c=>c.card))]);
+ ST.set('deck',{list,label});
+ const n=DECK.reduce((a,c)=>a+c.q,0),L=DECK.filter(isLand).reduce((a,c)=>a+c.q,0),one=DECK.filter(c=>!isLand(c)&&cmc(c)<=1).reduce((a,c)=>a+c.q,0);
+ const bad=list.filter(c=>INFO[c.card]?.legal&&INFO[c.card].legal!=='legal').map(c=>c.card),unk=list.filter(c=>!INFO[c.card]?.type).map(c=>c.card);
+ $('labSum').innerHTML=[`<span class="pill">${esc(label||'La tua lista')}</span>`,`<span class="pill">${n} carte</span>`,`<span class="pill">${L} terre</span>`,`<span class="pill">${one} magie da 0-1 mana</span>`,bad.length?`<span class="pill new">Non legali in Pauper: ${esc(bad.join(', '))}</span>`:(list.every(c=>INFO[c.card]?.legal)?'<span class="pill win">Tutte legali in Pauper</span>':''),unk.length?`<span class="pill">Non trovate: ${esc(unk.join(', '))}</span>`:''].join('');
+ const nm=[...new Set(DECK.map(c=>c.card))].map(c=>`<option>${esc(c)}</option>`).join('');$('rReq').innerHTML='<option value="">nessuna carta in particolare</option>'+nm;$('rReq2').innerHTML='<option value="">nessun\'altra</option>'+nm;
+ const sr=ST.get('rules',null);if(sr)for(const k in sr)if($(k)&&[...$(k).options].some(o=>o.value==sr[k]))$(k).value=sr[k];
+ await landInfo();$('labEmpty').hidden=true;$('labRes').hidden=false;karsten();run();newHand()}
+
+/* combinatoria esatta */
+const lc=[0];for(let i=1;i<200;i++)lc[i]=lc[i-1]+Math.log(i);
+const C=(n,k)=>k<0||k>n?0:Math.exp(lc[n]-lc[k]-lc[n-k]);
+function rules(){return{lmin:+$('rLmin').value,lmax:+$('rLmax').value,k:+$('rK').value,c:+$('rC').value,req:$('rReq').value,req2:$('rReq2').value,one:$('rOne').checked,floor:+$('rFloor').value}}
+const flagOf=(c,R)=>(isLand(c)?1:0)|(!isLand(c)&&cmc(c)<=R.c?2:0)|(R.req&&c.card===R.req?4:0)|(R.req2&&c.card===R.req2?8:0);
+function deckArr(R){const a=[];DECK.forEach(c=>{const f=flagOf(c,R);for(let i=0;i<c.q;i++)a.push(f)});return a}
+function okCounts(l,ch,r,R,r2){return ch>=R.k&&(!R.req||r>0)&&(!R.req2||r2>0)&&((l>=R.lmin&&l<=R.lmax)||(R.one&&l===1&&ch>=3))}
+function exact7(R){const a=deckArr(R),N=a.length;const cat=new Array(16).fill(0);a.forEach(f=>cat[f]++);
+ // categorie: combinazioni di (terra, economica, richiesta)
+ const keys=[...Array(16).keys()].filter(k=>cat[k]);let p=0;const tot=C(N,7);
+ const rec=(i,left,prob,l,ch,r,r2)=>{if(i===keys.length){if(!left&&okCounts(l,ch,r,R,r2))p+=prob;return}const k=keys[i];for(let x=0;x<=Math.min(left,cat[k]);x++)rec(i+1,left-x,prob*C(cat[k],x),l+(k&1?x:0),ch+(k&2?x:0),r+(k&4?x:0),r2+(k&8?x:0))};
+ rec(0,7,1,0,0,0,0);return{p:p/tot,N}}
+function landTable(){const a=deckArr(rules()),N=a.length,L=a.filter(f=>f&1).length;
+ const atLeast=(m,draws)=>{let s=0;for(let x=m;x<=Math.min(L,draws);x++)s+=C(L,x)*C(N-L,draws-x);return s/C(N,draws)};
+ return[[2,'2 terre al turno 2'],[3,'3 terre al turno 3'],[4,'4 terre al turno 4']].map(([t,lab])=>`<tr><td>${lab}</td><td>${pct(atLeast(t,6+t))}</td><td>${pct(atLeast(t,7+t))}</td></tr>`).join('')}
+const MASKS={};for(let h=0;h<=7;h++)MASKS[h]=[];for(let m=0;m<128;m++){let b=0;for(let i=0;i<7;i++)b+=m>>i&1;MASKS[b].push(m)}
+function bestKeep(h7,size,R){ // h7: 7 flag; ritorna maschera tenuta o -1
+ if(size<=R.floor)return MASKS[size].length?MASKS[size][0]:0;
+ let best=-1,bs=-1;for(const m of MASKS[size]){let l=0,ch=0,r=0,r2=0,s=0;for(let i=0;i<7;i++)if(m>>i&1){const f=h7[i];l+=f&1;ch+=f>>1&1;r+=f>>2&1;r2+=f>>3&1}else s+=h7.c?h7.c[i]:0;if(okCounts(l,ch,r,R,r2)&&s>bs){bs=s;best=m}}return best}
+function run(){
+ if(!DECK.length)return;const R=rules();ST.set('rules',Object.fromEntries(['rLmin','rLmax','rK','rC','rReq','rReq2','rFloor'].map(k=>[k,$(k).value])));
+ if(R.lmin>R.lmax){$('mRate').textContent='–';$('mExact').textContent='Le terre minime superano le massime: nessuna mano può andare bene.';return}
+ const e=exact7(R);$('mRate').textContent=pct(1-e.p);
+ $('mExact').textContent=`Calcolo esatto sulle ${e.N} carte del mazzo: tieni a 7 il ${pct(e.p)} delle volte.`;
+ $('mLand').innerHTML=landTable();
+ const a=Int8Array.from(deckArr(R)),N=a.length,TOT=50000,res=new Uint32Array(8);let done=0;const id=++SIM;compare();
+ const h7=new Int8Array(7);
+ const chunk=()=>{if(id!==SIM)return;const end=Math.min(TOT,done+5000);
+  for(;done<end;done++){let size=7;for(;;){for(let i=0;i<7;i++){const j=i+Math.floor(Math.random()*(N-i));const t=a[i];a[i]=a[j];a[j]=t;h7[i]=a[i]}
+   if(bestKeep(h7,size,R)>=0||size===0){res[size]++;break}size--}}
+  const kept=[7,6,5].map(s=>res[s]/done),low=res.slice(0,5).reduce((x,y)=>x+y,0)/done;
+  $('mBars').innerHTML=[['Tieni a 7',kept[0],0],['Tieni a 6',kept[1],1],['Tieni a 5',kept[2],1],['4 o meno',low,1]].map(([t,v,m])=>`<div class="bar ${m?'m':''}"><span>${t}</span><div><i style="width:${(v*100).toFixed(1)}%"></i></div><b>${pct(v)}</b></div>`).join('');
+  const avg=[...res].reduce((s,v,i)=>s+v*i,0)/done;
+  $('mAvg').textContent=`Simulazione di ${done.toLocaleString('it-IT')} partite col mulligan London: parti in media con ${avg.toLocaleString('it-IT',{maximumFractionDigits:2})} carte.`;
+  if(done<TOT)setTimeout(chunk,0)};chunk()}
+['rLmin','rLmax','rK','rC','rReq','rReq2','rOne','rFloor'].forEach(i=>$(i).addEventListener('change',()=>{run();judge()}));
+
+
+/* strategie dai giocatori */
+const PRESETS=[
+ {id:'tue',t:'Le tue regole',d:'2-3 terre e almeno 2 magie da 1 mana',v:{rLmin:2,rLmax:3,rK:2,rC:1,rReq:'',rReq2:'',rOne:false,rFloor:4}},
+ {id:'duke',t:'Da 2 a 5 terre',d:'La regola base di Reid Duke: tieni se hai tra 2 e 5 terre',v:{rLmin:2,rLmax:5,rK:0,rC:1,rReq:'',rReq2:'',rOne:false,rFloor:4}},
+ {id:'curva',t:'Curva bassa',d:'2-4 terre e almeno una magia fino a 2 mana',v:{rLmin:2,rLmax:4,rK:1,rC:2,rReq:'',rReq2:'',rOne:false,rFloor:4}},
+ {id:'uno',t:'Una terra se è veloce',d:'2-4 terre, oppure 1 terra con 3 magie da 1 mana',v:{rLmin:2,rLmax:4,rK:0,rC:1,rReq:'',rReq2:'',rOne:true,rFloor:4}},
+ {id:'blade',t:'Cerca Tithing Blade',d:'2-4 terre e almeno una Tithing Blade',v:{rLmin:2,rLmax:4,rK:0,rC:1,rReq:'Tithing Blade',rReq2:'',rOne:false,rFloor:5}},
+ {id:'ideale',t:'Mano ideale della guida',d:'2-4 terre, Tithing Blade e Kor Skyfisher',v:{rLmin:2,rLmax:4,rK:0,rC:1,rReq:'Tithing Blade',rReq2:'Kor Skyfisher',rOne:false,rFloor:5}}];
+const setRules=v=>{for(const k in v){const e=$(k);if(!e)continue;if(e.type==='checkbox')e.checked=!!v[k];else if([...e.options].some(o=>o.value==v[k]))e.value=v[k]}};
+const ruleFrom=v=>({lmin:v.rLmin,lmax:v.rLmax,k:v.rK,c:v.rC,req:v.rReq,req2:v.rReq2,one:v.rOne,floor:v.rFloor});
+$('presets').innerHTML=PRESETS.map(p=>`<button class="chip" type="button" data-p="${p.id}" title="${esc(p.d)}">${esc(p.t)}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS.find(x=>x.id===b.dataset.p);setRules(p.v);run();judge()};
+function simulate(R,TOT){const a=Int8Array.from(deckArr(R)),N=a.length,res=new Uint32Array(8),h7=new Int8Array(7);
+ for(let n=0;n<TOT;n++){let size=7;for(;;){for(let i=0;i<7;i++){const j=i+Math.floor(Math.random()*(N-i));const t=a[i];a[i]=a[j];a[j]=t;h7[i]=a[i]}if(bestKeep(h7,size,R)>=0||size===0){res[size]++;break}size--}}
+ return{six:(res[7]+res[6])/TOT,avg:[...res].reduce((s,v,i)=>s+v*i,0)/TOT}}
+let CMP=0;
+function compare(){const id=++CMP,names=new Set(DECK.map(c=>c.card)),rows=[];let i=0;
+ const ok=PRESETS.filter(p=>(!p.v.rReq||names.has(p.v.rReq))&&(!p.v.rReq2||names.has(p.v.rReq2)));
+ $('cmp').innerHTML=ok.map(p=>`<tr><td><b>${esc(p.t)}</b><div class="note">${esc(p.d)}</div></td><td>…</td><td>…</td><td>…</td></tr>`).join('');
+ const step=()=>{if(id!==CMP||i>=ok.length){if(id===CMP&&rows.length){const best=rows.slice().sort((x,y)=>y.avg-x.avg)[0];$('cmpNote').textContent=`Con questa lista, "${best.t}" ti fa partire in media con più carte (${best.avg.toLocaleString('it-IT',{maximumFractionDigits:2})}). Partire con più carte non vuol dire avere la mano migliore: le regole più severe scartano più mani ma tengono mani più forti.`}return}
+  const p=ok[i],R=ruleFrom(p.v),e=exact7(R),s=simulate(R,20000);rows.push({t:p.t,avg:s.avg});
+  $('cmp').rows[i].innerHTML=`<td><b>${esc(p.t)}</b><div class="note">${esc(p.d)}</div></td><td>${pct(e.p)}</td><td>${pct(s.six)}</td><td>${s.avg.toLocaleString('it-IT',{maximumFractionDigits:2})}</td>`;i++;setTimeout(step,0)};
+ setTimeout(step,30)}
+
+/* Karsten: terre e fonti di colore */
+async function landInfo(){for(const c of DECK.filter(isLand)){if(INFO[c.card]?.prod)continue;try{const r=await fetch('https://api.scryfall.com/cards/named?exact='+encodeURIComponent(c.card));if(r.ok){const j=await r.json();INFO[c.card]={...INFO[c.card],prod:j.produced_mana||[],legal:j.legalities?.pauper}}}catch(e){}await new Promise(r=>setTimeout(r,110))}}
+function karsten(){
+ const n=DECK.reduce((a,c)=>a+c.q,0),lands=DECK.filter(isLand),L=lands.reduce((a,c)=>a+c.q,0),spells=DECK.filter(c=>!isLand(c)),S=spells.reduce((a,c)=>a+c.q,0);
+ const avg=spells.reduce((a,c)=>a+cmc(c)*c.q,0)/Math.max(1,S),rec=19.59+1.9*avg,scaled=rec*n/60;
+ const src={};let known=true;lands.forEach(c=>{const p=INFO[c.card]?.prod;if(!p){known=false;return}p.forEach(x=>{if('WUBRG'.includes(x))src[x]=(src[x]||0)+c.q})});
+ const NAME={W:'bianco',U:'blu',B:'nero',R:'rosso',G:'verde'},need={};
+ spells.forEach(c=>{const cost=(INFO[c.card]||{}).cost||'',m=cmc(c);for(const col of 'WUBRG'){const pips=(cost.match(new RegExp('\\{'+col+'\\}','g'))||[]).length;let k=0,lab='';if(pips===1&&m===1){k=14;lab='1 simbolo al turno 1'}else if(pips===2&&m===2){k=20;lab='2 simboli al turno 2'}else if(pips===3&&m===3){k=23;lab='3 simboli al turno 3'}if(k&&(!need[col]||need[col].k<k))need[col]={k,lab,card:c.card}}});
+ const rows=Object.keys(src).filter(c=>need[c]||src[c]).map(c=>{const nd=need[c];return `<tr><td>${NAME[c]}</td><td>${src[c]}</td><td>${nd?nd.k+' per '+esc(nd.card)+' ('+nd.lab+')':'—'}</td><td>${nd?(src[c]>=nd.k?'<span class="up">ok</span>':'<span class="dn">'+(nd.k-src[c])+' in meno</span>'):''}</td></tr>`}).join('');
+ $('karsten').innerHTML=`<p style="margin:0 0 10px">La lista gioca <b>${L} terre</b> su ${n} carte. Costo medio delle magie: <b>${avg.toLocaleString('it-IT',{maximumFractionDigits:2})}</b>. La formula di Karsten (terre = 19,59 + 1,90 × costo medio, mazzi da 60) ne indicherebbe <b>${scaled.toLocaleString('it-IT',{maximumFractionDigits:1})}</b>.</p>
+ <p style="margin:0 0 10px">${L<scaled-1.5?'Ne gioca meno della formula: succede nei mazzi Pauper con molte carte che fanno pescare o rimbalzano terre (come Kor Skyfisher con Orzhov Basilica), che la formula base non conta.':'È in linea con la formula.'}</p>
+ ${rows?`<div class="secT">Fonti di colore</div><div class="scroll"><table class="tbl"><thead><tr><th>Colore</th><th>Fonti</th><th>Ne servono</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><p style="margin:8px 0 0">Soglie di Karsten per lanciare la carta in tempo circa 9 volte su 10 (mazzi da 60): 14 fonti per un simbolo al turno 1, 20 per due simboli al turno 2, 23 per tre al turno 3. Le terre che fanno due colori contano per entrambi.${known?'':' Alcune terre non sono state lette: riprova tra poco.'}</p>`:''}`}
+
+const TIPS=[
+ ['Da 2 a 5 terre è il punto di partenza: con 0, 1, 6 o 7 terre si rimescola quasi sempre.','https://magic.wizards.com/en/news/feature/mulligans-2015-01-26','Reid Duke, Wizards'],
+ ['Le carte chiave da cercare nella mano sono quasi sempre quelle economiche: partire lenti è il modo più facile di perdere.','https://magic.wizards.com/en/articles/archive/level-one/mulligans-part-iii-constructed-2015-06-29','Reid Duke, Wizards'],
+ ['Una mano con una sola terra va quasi sempre rimescolata, soprattutto se inizi tu: pescando hai il doppio delle occasioni di trovare la seconda terra.','https://articles.starcitygames.com/articles/reflecting-ruel-when-to-mulligan/','Olivier Ruel, StarCityGames'],
+ ['I mazzi con curva molto bassa possono tenere una terra sola se hanno tante magie da 1 mana.','https://www.cbr.com/magic-the-gathering-when-why-mulligan-hand/','CBR'],
+ ['Col mulligan London la mano media dopo il mulligan è buona: conviene essere un po\u2019 più severi con le mani da 7 al limite.','https://blog.cardkingdom.com/how-to-mulligan/','Card Kingdom'],
+ ['I numeri aiutano ma contano il contesto e l\u2019avversario: contro un mazzo veloce scarta le mani lente.','https://articles.starcitygames.com/articles/magic-math-and-why-im-against-it/','StarCityGames'],
+ ['Orzhov Blade, mano ideale: Tithing Blade, Kor Skyfisher, una carta per pescare (Lembas o Deadly Dispute) ed entrambi i colori.','https://hearthstone.cardsrealm.com/es-hn/articles/pauper-orzhov-blade-deck-tech-sideboard-guide','Cardsrealm'],
+ ['Tithing Blade è una rimozione che torna in mano con Kor Skyfisher e Glint Hawk; anche Orzhov Basilica rimbalzata dà vantaggio.','https://hearthstone.cardsrealm.com/es-hn/articles/pauper-orzhov-blade-deck-tech-sideboard-guide','Cardsrealm']];
+$('tips').innerHTML=TIPS.map(([t,u,s])=>`<li>${esc(t)} <a class="note" href="${u}" target="_blank" rel="noopener">${esc(s)}</a></li>`).join('');
+
+/* mano di prova */
+let pool=[],size=7,cards=[];
+function shuffleDraw(){pool=[];DECK.forEach(c=>{for(let i=0;i<c.q;i++)pool.push(c)});for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}cards=pool.slice(0,7)}
+function newHand(){size=7;shuffleDraw();judge()}
+function judge(){if(!cards.length)return;const R=rules();const flags=Int8Array.from(cards.map(c=>flagOf(c,R)));flags.c=cards.map(c=>isLand(c)?-1:cmc(c));
+ const m=bestKeep(flags,size,R);const keep=m>=0;
+ $('hand').innerHTML=cards.map((c,i)=>{const im=INFO[c.card]?.img,bot=keep&&!(m>>i&1);return `<div class="cardv ${bot?'bot':''}" title="${esc(c.card)}">${im?`<img src="${esc(im)}" alt="${esc(c.card)}">`:`<div class="noimg">${esc(c.card)}</div>`}</div>`}).join('');
+ const l=flags.reduce((s,f)=>s+(f&1),0),ch=flags.reduce((s,f)=>s+(f>>1&1),0);
+ $('verdict').className='verdict '+(keep?'k':'m');
+ $('verdict').textContent=keep?(size===7?'Da tenere':`Tieni a ${size}${size<7?': metti sotto le carte sbiadite':''}`):'Mulligan';
+ const why=[];if(size<=R.floor)why.push(`A ${size} carte tieni qualsiasi mano.`);else{if(!keep){if(l<R.lmin)why.push(`Solo ${l} terre su 7: ne vuoi almeno ${R.lmin}.`);else if(l>R.lmax&&7-size<l-R.lmax)why.push(`${l} terre: troppe.`);if(ch<R.k)why.push(`${ch} magie da ${R.c} mana o meno: ne vuoi ${R.k}.`);if(R.req&&!flags.some(f=>f&4))why.push(`Manca ${R.req}.`);if(R.req2&&!flags.some(f=>f&8))why.push(`Manca ${R.req2}.`);if(!why.length)why.push('Nessuna combinazione rispetta tutte le regole.')}else why.push(`${l} terre e ${ch} magie economiche tra le 7 pescate.`)}
+ $('why').textContent=why.join(' ');$('hMull').disabled=size===0;HAND={keep}}
+$('hNew').onclick=newHand;$('hMull').onclick=()=>{if(size>0){size--;shuffleDraw();judge()}};
+
+/* sorgente lista */
+function sources(){const D=window.MR?.D;if(!D)return;const opts=Object.keys(D.lists).map(id=>{const x=D.items.find(i=>i.id===id);return x?{id,label:`${x.name==='deck'?x.archetype:x.name} · ${x.player} (${x.w}-${x.l}${x.d?'-'+x.d:''})`}:null}).filter(Boolean);
+ $('labSrc').innerHTML='<option value="">— scegli —</option>'+opts.map(o=>`<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('');
+ const saved=ST.get('deck',null);if(saved)load(saved.list,saved.label);else if(opts[0]){$('labSrc').value=opts[0].id;fromSrc()}}
+function fromSrc(){const D=window.MR.D,id=$('labSrc').value;if(!id)return;const o=$('labSrc').selectedOptions[0].textContent;const l=D.lists[id];$('labTxt').value=l.filter(c=>c.sec!=='Sideboard').map(c=>c.q+' '+c.card).join('\n')+'\n\nSideboard\n'+l.filter(c=>c.sec==='Sideboard').map(c=>c.q+' '+c.card).join('\n');load(l.map(c=>({...c,sec:c.sec==='Sideboard'?'Sideboard':'Main'})),o)}
+$('labSrc').addEventListener('change',fromSrc);
+$('labLoad').onclick=()=>{const l=parse($('labTxt').value);$('labSrc').value='';load(l,'La tua lista')};
+addEventListener('mr:data',sources);if(window.MR?.D)sources();
+
+/* ricerca carte */
+const FN=[['Rimozione','otag:removal'],['Pesca carte','otag:draw'],['Contromagie','otag:counterspell'],['Contro il cimitero','otag:graveyard-hate'],['Guadagno vita','otag:lifegain'],['Pedine','otag:token-generation']];
+let fn='';$('fnChips').innerHTML=FN.map(([t,q])=>`<button class="chip" type="button" aria-pressed="false" data-q="${q}">${t}</button>`).join('');
+$('fnChips').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';document.querySelectorAll('#fnChips .chip').forEach(x=>x.setAttribute('aria-pressed','false'));if(on)b.setAttribute('aria-pressed','true');fn=on?b.dataset.q:'';search()};
+function deckColors(){const s=new Set();DECK.forEach(c=>((INFO[c.card]||{}).cost||'').replace(/[WUBRG]/g,m=>s.add(m.toLowerCase())));return[...s].join('')||'c'}
+async function search(){
+ const t=$('sTxt').value.trim(),col=$('sCol').value==='deck'?deckColors():$('sCol').value;
+ const q=['legal:pauper',fn,col?`id<=${col}`:'',$('sType').value?`t:${$('sType').value}`:'',$('sCmc').value?`mv<=${$('sCmc').value}`:'',t?(t.includes(' ')?`(o:"${t.replace(/"/g,'')}" or name:"${t.replace(/"/g,'')}")`:`(o:${t} or name:${t})`):''].filter(Boolean).join(' ');
+ if(q==='legal:pauper'||q===`legal:pauper id<=${col}`){$('sInfo').textContent='Scegli una funzione o scrivi un testo.';return}
+ $('sInfo').textContent='Cerco su Scryfall…';$('sRes').innerHTML='';
+ try{const r=await fetch(`https://api.scryfall.com/cards/search?order=${$('sOrd').value}&q=${encodeURIComponent(q)}`);const j=await r.json();
+  if(!r.ok){$('sInfo').textContent=j.details||'Nessuna carta trovata.';return}
+  const radar={};Object.values(window.MR?.D?.lists||{}).forEach(l=>new Set(l.map(c=>c.card)).forEach(n=>radar[n]=(radar[n]||0)+1));
+  $('sInfo').textContent=`${j.total_cards} carte legali in Pauper. Ne mostro ${Math.min(60,j.data.length)}.`;
+  $('sRes').innerHTML=j.data.slice(0,60).map(c=>{const im=(c.image_uris||c.card_faces?.[0]?.image_uris||{}).normal;return `<a href="${esc(c.scryfall_uri)}" target="_blank" rel="noopener"><div class="cardv">${im?`<img loading="lazy" src="${esc(im)}" alt="${esc(c.name)}">`:`<div class="noimg">${esc(c.name)}</div>`}</div>${radar[c.name]?`<span class="badge">In ${radar[c.name]} liste del Radar</span>`:''}</a>`}).join('')}
+ catch(e){$('sInfo').textContent='Scryfall non risponde ora. Riprova tra poco.'}}
+$('sGo').onclick=search;$('sTxt').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+}
+</script>
+
 
 <style>
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(1100px,100vw);max-width:100vw;max-height:100dvh;border-radius:var(--r)}
@@ -309,7 +569,7 @@ $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')e.target.close()});
 document.addEventListener('click',e=>{const d=e.target.closest('.dk');if(d)openDeck(d.dataset.id);const m=e.target.closest('.mrow');if(m&&!m.disabled){applyFilters({fArch:m.dataset.arch,fRec:'50',fSrc:'MTGO',fDays:'999',fCard:''});location.hash='liste'}});
 
 function applyFilters(o){F.forEach(i=>{if(i in o)$(i).value=o[i]});liste()}
-function route(){const v=(location.hash.slice(1)||'radar');const ok=['radar','liste','league','crypto','regole'].includes(v)?v:'radar';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('#tabs a,#bnav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok));window.scrollTo(0,0)}
+function route(){const v=(location.hash.slice(1)||'radar');const ok=['radar','liste','league','mazzo','crypto','regole'].includes(v)?v:'radar';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('#tabs a,#bnav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok));window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 
 async function load(){
@@ -331,7 +591,8 @@ async function load(){
  F.forEach(i=>$(i).addEventListener(i==='fCard'?'input':'change',liste));
  if(!RULES)RULES=DEF.map(r=>({...r}));
  radar();liste();league();crypto();rules();syncAdd();route();liveCrypto();
- store.set('lastVisit',D.updated>(lastVisit||'')?D.updated:lastVisit)}
+ store.set('lastVisit',D.updated>(lastVisit||'')?D.updated:lastVisit);
+ window.MR={D};dispatchEvent(new Event('mr:data'))}
 load();
 setInterval(async()=>{try{const r=await fetch('data.json?'+Date.now());const j=await r.json();if(j.updated!==D.updated)location.reload();else $('upd').textContent='Aggiornato '+ago(D.updated)}catch(e){}},5*6e4);
 }
