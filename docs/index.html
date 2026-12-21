@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Magic Radar</title>
+<meta name="description" content="Magic Radar controlla ogni ora i risultati Pauper e ti avvisa quando il tuo mazzo fa 5-0.">
+<meta name="theme-color" content="#110f16">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="Magic Radar"><meta property="og:description" content="Le liste che ti interessano, ogni mattina, senza cercarle.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#110f16;--bg2:#1a1722;--card:#221e2c;--line:#352f42;--ink:#f1edf7;--mute:#a59fb3;--acc:#e0457b;--ok:#3ecf8e;--gold:#e6c36a;--r:16px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.08;margin:0;font-weight:800}
+h2{font-size:clamp(24px,4vw,32px)}
+a{color:inherit}button,select,input{font:inherit;font-size:16px;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}.mute{color:var(--mute)}.small{font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#ffffff14;white-space:nowrap}
+.pill.new{background:var(--acc);color:#fff}.pill.win{background:#3ecf8e22;color:var(--ok)}.pill.mtgo{background:#4ea1ff22;color:#8cc2ff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;background:#110f16e6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px}
+.logo{display:flex;align-items:center;gap:10px;font-family:Cinzel,serif;font-weight:800;font-size:20px;text-decoration:none}
+.tabs{display:flex;gap:4px}.tabs a{padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;color:var(--mute)}.tabs a[aria-current]{background:var(--card);color:var(--ink)}
+.status{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px}.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px #3ecf8e33;flex:none}
+.bnav{display:none}
+@media(max-width:760px){.tabs{display:none}.status span{display:none}.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:20;background:#16131ef2;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.bnav a{display:grid;place-items:center;gap:2px;min-height:60px;text-decoration:none;font-size:11px;font-weight:700;color:var(--mute)}.bnav a[aria-current]{color:var(--ink)}.bnav svg{width:22px;height:22px}}
+</style>
+<header class="top"><div class="wrap">
+<a class="logo" href="#radar"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#e0457b" stroke-width="2.5"/><circle cx="16" cy="16" r="8" fill="none" stroke="#f1edf7" stroke-width="2"/><path d="M16 16L28 8" stroke="#e0457b" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#f1edf7"/></svg>Magic Radar</a>
+<nav class="tabs" id="tabs"><a href="#radar">Radar</a><a href="#liste">Liste</a><a href="#league">League 5-0</a><a href="#crypto">Crypto</a><a href="#regole">Regole</a></nav>
+<div class="status"><i class="dot" id="dot"></i><span id="upd">Carico…</span></div>
+</div></header>
+<nav class="bnav" id="bnav">
+<a href="#radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-5"/></svg>Radar</a>
+<a href="#liste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/></svg>Liste</a>
+<a href="#league"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>5-0</a>
+<a href="#crypto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Crypto</a>
+<a href="#regole"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>Regole</a>
+</nav>
+
+<style>
+.view{display:none}.view.on{display:block}
+.hero{position:relative;min-height:min(62vh,560px);display:flex;align-items:flex-end;overflow:hidden;background:#0b0a0f}
+.hero .art{position:absolute;inset:0;background-size:cover;background-position:center 30%;opacity:.75;transform:scale(1.04)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#110f1600 0%,#110f1655 45%,#110f16 100%),linear-gradient(90deg,#110f16cc 0%,#110f1600 70%)}
+.hero .wrap{position:relative;z-index:1;padding-bottom:30px;width:100%}
+.kicker{font-weight:800;color:var(--gold);font-size:14px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hero h1{font-size:clamp(34px,6.4vw,64px);max-width:17ch;text-shadow:0 2px 30px #000a}
+.hero p{font-size:18px;max-width:52ch;color:#e3deea;margin:14px 0 0}
+.credit{position:absolute;right:12px;bottom:8px;z-index:1;font-size:11px;color:#ffffff88}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden;margin-top:24px}
+.stats div{background:var(--bg2);padding:14px 16px}.stats b{display:block;font-family:Cinzel,serif;font-size:30px}.stats span{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sec{padding:34px 0}.sech{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.dk{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);cursor:pointer;display:flex;flex-direction:column;transition:transform .15s,border-color .15s;text-align:left;padding:0;width:100%}
+.dk:hover{transform:translateY(-3px);border-color:#5a4f6e}
+.dk .img{height:128px;background:#2a2535 center 25%/cover;position:relative}
+.dk .img .rec{position:absolute;left:10px;bottom:10px;font-family:Cinzel,serif;font-weight:800;font-size:26px;text-shadow:0 2px 12px #000}
+.dk .img .tags{position:absolute;right:8px;top:8px;display:flex;gap:4px}
+.dk .bd{padding:12px 14px 14px;display:grid;gap:4px}.dk .bd b{font-size:17px}
+.noimg{display:grid;place-items:center;font-family:Cinzel,serif;color:#ffffff40;font-size:13px;text-align:center;padding:10px;background:linear-gradient(135deg,#2c2338,#1b1724)}
+.empty{padding:26px;text-align:center;color:var(--mute);background:var(--bg2);border-radius:var(--r)}
+</style>
+<main>
+<section class="view" id="v-radar">
+<div class="hero"><div class="art" id="heroArt"></div><div class="wrap">
+<div class="kicker" id="kicker"></div>
+<h1 id="headline">Sto leggendo i risultati…</h1>
+<p id="sub"></p>
+<div class="stats" id="stats"></div>
+</div><div class="credit" id="credit"></div></div>
+<div class="wrap">
+<div class="sec"><div class="sech"><div><h2>Novità dall'ultima visita</h2><p class="mute" style="margin:6px 0 0" id="newSub"></p></div><a class="pill" href="#liste">Tutte le liste →</a></div><div class="grid" id="newGrid"></div></div>
+<div class="sec" style="padding-top:0"><div class="sech"><div><h2>Le migliori della settimana</h2><p class="mute" style="margin:6px 0 0">Ordinate per risultato: prima chi ha perso meno.</p></div></div><div class="grid" id="bestGrid"></div></div>
+</div>
+</section>
+
+<style>
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px;background:var(--bg2);padding:14px;border-radius:var(--r);margin-bottom:16px}
+label{display:grid;gap:4px;font-size:12px;color:var(--mute);font-weight:700}
+select,input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:700}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section class="view" id="v-liste"><div class="wrap sec">
+<div class="sech"><div><h2>Tutte le liste</h2><p class="mute" style="margin:6px 0 0" id="lSub"></p></div><button class="chip" id="reset">Azzera filtri</button></div>
+<div class="chips" id="quick"></div>
+<div class="filters">
+<label>Archetipo<select id="fArch"></select></label>
+<label>Risultato<select id="fRec"><option value="any">Qualsiasi</option><option value="50">5-0</option><option value="x0">Imbattuto</option><option value="pos">In positivo</option><option value="top8">Top 8 o meglio</option></select></label>
+<label>Dove<select id="fSrc"><option value="all">MTGO e cartaceo</option><option value="MTGO">Solo MTGO</option><option value="Paper">Solo cartaceo</option></select></label>
+<label>Periodo<select id="fDays"><option value="3">Ultimi 3 giorni</option><option value="7" selected>Ultima settimana</option><option value="30">Ultimo mese</option><option value="999">Tutto</option></select></label>
+<label>Giocatori minimi<select id="fPl"><option value="0">Qualsiasi</option><option value="16">16+</option><option value="32">32+</option><option value="64">64+</option></select></label>
+<label>Prezzo massimo<select id="fPrice"><option value="0">Qualsiasi</option><option value="80">fino a $80</option><option value="120">fino a $120</option><option value="150">fino a $150</option></select></label>
+<label>Contiene la carta<input id="fCard" list="cardNames" placeholder="es. Thraben Charm" autocomplete="off"></label>
+<label>Ordina<select id="fSort"><option value="date">Più recenti</option><option value="rec">Miglior risultato</option><option value="pl">Più giocatori</option><option value="price">Meno care</option></select></label>
+</div>
+<datalist id="cardNames"></datalist>
+<div class="grid" id="listGrid"></div>
+</div></section>
+
+<style>
+.events{display:grid;gap:22px}
+.ev{background:var(--bg2);border-radius:var(--r);padding:16px}
+.ev h3{font-size:20px;margin-bottom:4px}
+.meta{display:grid;gap:7px;margin:14px 0}
+.mrow{display:grid;grid-template-columns:34px minmax(0,10em) minmax(0,1fr) 2em;gap:10px;align-items:center;font-size:14px;cursor:pointer;background:none;border:0;padding:0;text-align:left;width:100%}
+.mrow i{width:34px;height:34px;border-radius:8px;background:#2a2535 center/cover}.mrow .b{height:12px;border-radius:6px;background:var(--acc)}.mrow b{text-align:right}
+.mrow.me .b{background:var(--gold)}.mrow.me{color:var(--gold);font-weight:800}
+.callout{border-left:4px solid var(--gold);background:#e6c36a14;padding:12px 14px;border-radius:0 12px 12px 0;margin-bottom:18px}
+</style>
+<section class="view" id="v-league"><div class="wrap sec">
+<div class="sech"><div><h2>I 5-0 delle League MTGO</h2><p class="mute" style="margin:6px 0 0">Ogni lista che ha chiuso una League a punteggio pieno. Tocca un archetipo per vedere le liste.</p></div></div>
+<div class="callout" id="lgCall"></div>
+<div class="events" id="events"></div>
+</div></section>
+
+<style>
+.coins{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.coin{background:var(--card);border-radius:var(--r);padding:16px;border:1px solid var(--line)}
+.coin .p{font-family:Cinzel,serif;font-size:30px;font-weight:800;margin:4px 0}
+.up{color:var(--ok)}.dn{color:#ff6b8a}
+.coin svg{width:100%;height:60px;display:block;margin-top:8px}
+</style>
+<section class="view" id="v-crypto"><div class="wrap sec">
+<div class="sech"><div><h2>Crypto</h2><p class="mute" style="margin:6px 0 0" id="cSub">Prezzi in euro, aggiornati in diretta da CoinGecko quando apri la pagina.</p></div><button class="chip" id="cRefresh">Aggiorna ora</button></div>
+<div class="coins" id="coins"></div>
+</div></section>
+
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:8px}
+.rule .h{display:flex;justify-content:space-between;gap:10px;align-items:start}.rule b{font-size:17px}
+.rule .res{font-weight:800}.rule .res.y{color:var(--ok)}
+.sw{position:relative;width:48px;height:28px;flex:none}.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;min-height:0}.sw span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.2s;pointer-events:none}.sw span::after{content:"";position:absolute;width:22px;height:22px;top:3px;left:3px;border-radius:50%;background:#fff;transition:.2s}.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{left:23px}
+.linkbtn{background:none;border:0;color:var(--mute);font-size:13px;text-align:left;padding:6px 0;min-height:40px}
+form.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px;align-items:end;background:var(--bg2);padding:16px;border-radius:var(--r);margin-top:16px}
+.btn{min-height:46px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:800;padding:0 18px}
+.tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:30px;background:linear-gradient(135deg,#1f3247,#1a1722);border-radius:var(--r);padding:20px;align-items:center}
+@media(max-width:760px){.tg{grid-template-columns:minmax(0,1fr)}}
+.bubble{background:#2b5278;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:14px;white-space:pre-line;line-height:1.45}
+.bubble a{color:#9fd3ff}.bubble small{display:block;text-align:right;color:#b8cde0;margin-top:4px}
+</style>
+<section class="view" id="v-regole"><div class="wrap sec">
+<div class="sech"><div><h2>Le tue regole</h2><p class="mute" style="margin:6px 0 0">Ogni regola è una domanda che il Radar si fa a ogni controllo. Restano salvate su questo telefono.</p></div></div>
+<div class="rules" id="rules"></div>
+<form class="add" id="add">
+<label>Tipo<select id="aType"><option value="mtg">Lista Magic</option><option value="crypto">Prezzo crypto</option></select></label>
+<label data-k="mtg">Archetipo<select id="aArch"></select></label>
+<label data-k="mtg">Risultato<select id="aRec"><option value="50">fa 5-0</option><option value="x0">chiude imbattuto</option><option value="top8">entra in top 8</option><option value="any">compare in un torneo</option></select></label>
+<label data-k="mtg">Dove<select id="aSrc"><option value="all">MTGO o cartaceo</option><option value="MTGO">su MTGO</option><option value="Paper">in cartaceo</option></select></label>
+<label data-k="mtg">Con la carta (facoltativo)<input id="aCard" list="cardNames" autocomplete="off"></label>
+<label data-k="crypto" hidden>Moneta<select id="aCoin"></select></label>
+<label data-k="crypto" hidden>Quando<select id="aDir"><option value="lt">scende sotto</option><option value="gt">sale sopra</option><option value="mv">si muove più del 5% in 24h</option></select></label>
+<label data-k="crypto" hidden>Soglia in €<input id="aVal" type="number" inputmode="decimal"></label>
+<button class="btn" type="submit">Aggiungi regola</button>
+</form>
+<div class="tg"><div><h3 style="font-size:24px">Il messaggio delle 8:00</h3><p class="mute">Il Radar controlla ogni ora. Alle 8 manda il riepilogo su Telegram, e se il tuo mazzo fa 5-0 te lo dice subito. Qui sotto, il messaggio di oggi con le tue regole.</p></div><div class="bubble" id="bubble"></div></div>
+</div></section>
+</main>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(1100px,100vw);max-width:100vw;max-height:100dvh;border-radius:var(--r)}
+dialog::backdrop{background:#000c}
+@media(max-width:760px){dialog{border-radius:0;height:100dvh;width:100vw}}
+.dh{position:relative;min-height:190px;display:flex;align-items:flex-end;background:#1a1722 center 25%/cover}
+.dh::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#110f1622,#110f16)}
+.dh .in{position:relative;z-index:1;padding:20px;width:100%}.dh h2{font-size:clamp(26px,5vw,40px)}
+.x{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:#000a;font-size:22px}
+.dbody{padding:16px 20px 30px;display:grid;gap:18px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts a,.acts button{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;text-decoration:none}
+.acts .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.curve{display:flex;align-items:flex-end;gap:6px;height:90px;padding-top:10px}.curve div{flex:1;display:grid;gap:3px;align-content:end;text-align:center;font-size:12px;color:var(--mute)}.curve i{display:block;background:var(--acc);border-radius:4px 4px 0 0}
+.vis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr));gap:12px}
+.cardv{position:relative;aspect-ratio:488/680;border-radius:4.5%/3.2%;overflow:hidden;background:#2a2535}
+.cardv img{width:100%;height:100%;object-fit:cover;display:block}
+.cardv .q{position:absolute;top:8%;right:6%;background:#000d;border-radius:8px;padding:2px 9px;font-weight:800;font-size:15px}
+.cardv .noimg{position:absolute;inset:0}
+.cardv.stack{box-shadow:5px -5px 0 -1px #3a3346,10px -10px 0 -2px #2c2737}
+.secT{font-weight:800;margin:4px 0 8px;color:var(--mute);font-size:14px}
+</style>
+<dialog id="dlg" aria-label="Lista"></dialog>
+
+<footer class="wrap mute small" style="padding:20px 16px 40px">Dati da mtgdecks.net, immagini delle carte da Scryfall, prezzi crypto da CoinGecko. Magic: The Gathering è un marchio di Wizards of the Coast; Magic Radar non è affiliato. <span id="foot"></span></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('mr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mr.'+k,JSON.stringify(v))}catch(e){}}};
+let D=null,ITEMS=[],lastVisit=store.get('lastVisit',null);
+const today=new Date(),dayMs=864e5;
+const rec=x=>x.d?`${x.w}-${x.l}-${x.d}`:`${x.w}-${x.l}`;
+const score=x=>(x.w-x.l)*10+x.w-(x.d||0)*.1;
+const isNew=x=>lastVisit&&x.first_seen>lastVisit;
+const P={'50':x=>x.w>=5&&x.l===0,x0:x=>x.l===0&&x.w>0,pos:x=>x.w>x.l,top8:x=>/^(1st|2nd|3rd|4th|Top4|Top8|5-0)$/i.test(x.rank),any:()=>true};
+const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);return m<1?'adesso':m<60?m+' min fa':m<1440?Math.round(m/60)+' ore fa':Math.round(m/1440)+' giorni fa'};
+const fmtDate=s=>s?new Date(s+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'short'}):'';
+const C=n=>D.cards[n]||{};
+const art=n=>C(n).art,img=n=>C(n).img;
+const bg=n=>art(n)?`style="background-image:url('${esc(art(n))}')"`:'';
+const hasCard=(x,q)=>(D.lists[x.id]||[]).some(c=>c.card.toLowerCase().includes(q));
+const eur=n=>n==null?'–':n.toLocaleString('it-IT',{maximumFractionDigits:n<1?4:n<100?2:0})+' €';
+
+function deckCard(x){
+ const k=x.key,tags=[isNew(x)?'<span class="pill new">Nuova</span>':'',x.source==='MTGO'?'<span class="pill mtgo">MTGO</span>':''].join('');
+ return `<button class="dk" data-id="${esc(x.id)}"><div class="img ${art(k)?'':'noimg'}" ${bg(k)}>${art(k)?'':esc(x.archetype)}<span class="tags">${tags}</span><span class="rec">${rec(x)}</span></div><div class="bd"><b>${esc(x.name==='deck'?x.archetype:x.name)}</b><span class="mute small">${esc(x.player)} · ${esc(x.archetype)}</span><span class="small">${esc(x.event)}</span><span class="mute small">${fmtDate(x.date)}${x.players?' · '+x.players+' giocatori':''}${x.price?' · $'+x.price:''}</span></div></button>`}
+const grid=(el,arr,empty)=>{el.innerHTML=arr.length?arr.map(deckCard).join(''):`<div class="empty">${empty}</div>`};
+
+function radar(){
+ const tr=D.archetypes[0],mine=ITEMS.filter(x=>x.archetype===tr),five=mine.filter(P['50']),unb=mine.filter(P.x0);
+ const lg=ITEMS.filter(x=>x.event_url);
+ const hero=five[0]?.key||unb[0]?.key||D.hero;
+ if(art(hero))$('heroArt').style.backgroundImage=`url('${art(hero)}')`;
+ $('credit').textContent=art(hero)?hero+' · arte da Scryfall':'';
+ $('kicker').innerHTML=`<span class="pill">${esc(D.format)}</span><span class="pill">${esc(tr)}</span><span>Controllato ${ago(D.updated)}</span>`;
+ $('headline').textContent=five.length?`${five.length} ${tr} a 5-0. Eccole.`:unb.length?`Nessuna ${tr} a 5-0. Ma ${unb.length===1?'una ha chiuso':unb.length+' hanno chiuso'} imbattuta.`:`Nessuna ${tr} a 5-0 nelle ultime League.`;
+ $('sub').textContent=`Ho letto ${mine.length} liste ${tr} e ${lg.length} liste 5-0 delle League MTGO. Il prossimo controllo parte da solo entro un'ora.`;
+ const st=[[mine.length,'liste '+tr],[five.length,tr+' a 5-0'],[lg.length,'5-0 nelle League'],[ITEMS.filter(isNew).length,"nuove dall'ultima visita"]];
+ $('stats').innerHTML=st.map(([n,t])=>`<div><b>${n}</b><span>${esc(t)}</span></div>`).join('');
+ const nw=ITEMS.filter(isNew).filter(x=>x.archetype===tr||P['50'](x)).slice(0,8);
+ $('newSub').textContent=lastVisit?'Dall\u2019ultima volta che hai aperto il Radar, '+ago(lastVisit)+'.':'Prima visita: da domani qui vedi solo le liste uscite nel frattempo.';
+ grid($('newGrid'),nw,lastVisit?'Niente di nuovo da allora. Il Radar continua a guardare.':'Tutto quello che vedi sotto è nuovo per te.');
+ const wk=mine.filter(x=>x.date&&(today-new Date(x.date+'T12:00'))<8*dayMs).sort((a,b)=>score(b)-score(a)).slice(0,6);
+ grid($('bestGrid'),wk,'Nessuna lista questa settimana.')}
+
+const F=['fArch','fRec','fSrc','fDays','fPl','fPrice','fCard','fSort'];
+function liste(){
+ const v=Object.fromEntries(F.map(i=>[i,$(i).value])),q=v.fCard.trim().toLowerCase();
+ let r=ITEMS.filter(x=>(v.fArch==='*'||x.archetype===v.fArch)&&P[v.fRec](x)&&(v.fSrc==='all'||x.source===v.fSrc)&&(!x.date||(today-new Date(x.date+'T12:00'))<(+v.fDays+1)*dayMs)&&(x.players||0)>=+v.fPl&&(!+v.fPrice||(x.price||0)<=+v.fPrice)&&(!q||hasCard(x,q)));
+ const s={date:(a,b)=>(b.date||'').localeCompare(a.date||''),rec:(a,b)=>score(b)-score(a),pl:(a,b)=>(b.players||0)-(a.players||0),price:(a,b)=>(a.price||999)-(b.price||999)}[v.fSort];
+ r.sort(s);
+ $('lSub').textContent=`${r.length} liste su ${ITEMS.length}.`+(q?' Con la carta: solo le liste di cui ho letto il contenuto.':'');
+ grid($('listGrid'),r,'Nessuna lista con questi filtri.');
+ store.set('filters',v)}
+const QUICK=[['Il mio mazzo, 5-0',{fRec:'50'}],['Il mio mazzo, imbattuto',{fRec:'x0'}],['Solo MTGO',{fSrc:'MTGO'}],['Tutti i 5-0',{fArch:'*',fRec:'50'}]];
+
+function league(){
+ const tr=D.archetypes[0],lg=ITEMS.filter(x=>x.event_url),evs={};
+ lg.forEach(x=>(evs[x.event_url]=evs[x.event_url]||{name:x.event,date:x.date,items:[]}).items.push(x));
+ const mineN=lg.filter(x=>x.archetype===tr).length;
+ $('lgCall').innerHTML=mineN?`<b>${mineN} ${esc(tr)} tra i 5-0.</b> Tocca la riga dorata.`:`<b>Nessuna ${esc(tr)} tra i ${lg.length} 5-0.</b> Appena ne esce una, il Radar te la manda subito su Telegram.`;
+ $('events').innerHTML=Object.entries(evs).map(([u,e])=>{const c={};e.items.forEach(x=>(c[x.archetype]=c[x.archetype]||[]).push(x));const rows=Object.entries(c).sort((a,b)=>b[1].length-a[1].length);if(!c[tr])rows.push([tr,[]]);const mx=Math.max(...rows.map(r=>r[1].length));
+ return `<div class="ev"><h3>${esc(e.name)}</h3><span class="mute small">${fmtDate(e.date)} · ${e.items.length} liste 5-0 · <a href="${esc(u)}" target="_blank" rel="noopener">apri su mtgdecks</a></span><div class="meta">${rows.map(([a,xs])=>`<button class="mrow ${a===tr?'me':''}" data-arch="${esc(a)}" ${xs.length?'':'disabled'}><i ${bg(xs[0]?.key)}></i><span>${esc(a)}</span><span class="b" style="width:${xs.length?xs.length/mx*100:2}%"></span><b>${xs.length}</b></button>`).join('')}</div></div>`}).join('')||'<div class="empty">Nessuna League letta.</div>'}
+
+const COINS={bitcoin:'BTC',ethereum:'ETH',solana:'SOL',ripple:'XRP'};
+let CR={};
+function spark(a){if(!a||a.length<2)return'';const mn=Math.min(...a),mx=Math.max(...a),w=300,h=60,pts=a.map((v,i)=>`${(i/(a.length-1)*w).toFixed(1)},${(h-4-(v-mn)/(mx-mn||1)*(h-8)).toFixed(1)}`).join(' ');const up=a[a.length-1]>=a[0];return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${up?'#3ecf8e':'#ff6b8a'}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`}
+function crypto(){
+ const ids=Object.keys(CR);
+ $('coins').innerHTML=ids.length?ids.map(k=>{const c=CR[k],h=c.ch24??0,w=c.ch7;return `<div class="coin"><span class="mute small">${esc(c.name)} · ${esc(c.sym)}</span><div class="p">${eur(c.eur)}</div><span class="${h>=0?'up':'dn'}">${h>=0?'+':''}${h.toFixed(2).replace('.',',')}% in 24 ore</span>${w!=null?` <span class="mute small">· ${w>=0?'+':''}${w.toFixed(1).replace('.',',')}% in 7 giorni</span>`:''}${spark(c.spark)}</div>`}).join(''):'<div class="empty">Prezzi non disponibili.</div>'}
+async function liveCrypto(){
+ try{const ids=Object.keys(COINS).join(',');const r=await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&ids=${ids}&sparkline=true&price_change_percentage=24h,7d`);if(!r.ok)throw 0;const j=await r.json();
+  j.forEach(c=>CR[c.id]={name:c.name,sym:c.symbol.toUpperCase(),eur:c.current_price,ch24:c.price_change_percentage_24h_in_currency,ch7:c.price_change_percentage_7d_in_currency,spark:(c.sparkline_in_7d?.price||[]).filter((_,i)=>i%6===0)});
+  $('cSub').textContent='Prezzi in euro, in diretta da CoinGecko. Aggiornati alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'.'}
+ catch(e){$('cSub').textContent='Diretta non disponibile ora: prezzi dell\u2019ultimo controllo, '+ago(D.updated)+'.'}
+ crypto();rules()}
+$('cRefresh').addEventListener('click',liveCrypto);
+
+const DEF=[{id:'a',type:'mtg',arch:null,rec:'50',src:'all',on:true},{id:'b',type:'mtg',arch:null,rec:'x0',src:'all',on:true},{id:'c',type:'mtg',arch:'*',rec:'50',src:'MTGO',on:false},{id:'d',type:'crypto',coin:'bitcoin',dir:'mv',val:5,on:true}];
+let RULES=store.get('rules',null);
+const archOf=r=>r.arch||D.archetypes[0];
+const rHits=r=>r.type==='crypto'?(()=>{const c=CR[r.coin];if(!c)return[];return(r.dir==='lt'?c.eur<r.val:r.dir==='gt'?c.eur>r.val:Math.abs(c.ch24||0)>=5)?[c]:[]})():ITEMS.filter(x=>(archOf(r)==='*'||x.archetype===archOf(r))&&P[r.rec](x)&&(r.src==='all'||x.source===r.src)&&(!r.card||hasCard(x,r.card.toLowerCase()))&&x.date&&(today-new Date(x.date+'T12:00'))<8*dayMs);
+const RT={'50':'fa 5-0',x0:'chiude imbattuto',top8:'entra in top 8',any:'compare in un torneo'};
+const rTitle=r=>r.type==='crypto'?`${COINS[r.coin]||r.coin} ${r.dir==='lt'?'sotto '+eur(+r.val):r.dir==='gt'?'sopra '+eur(+r.val):'±5% in 24 ore'}`:`${archOf(r)==='*'?'Qualsiasi mazzo':archOf(r)} ${RT[r.rec]}${r.src!=='all'?(r.src==='MTGO'?' su MTGO':' in cartaceo'):''}${r.card?' con '+r.card:''}`;
+function rules(){
+ if(!D)return;
+ $('rules').innerHTML=RULES.map(r=>{const h=r.on?rHits(r):[];return `<div class="rule"><div class="h"><b>${esc(rTitle(r))}</b><span class="sw"><input type="checkbox" data-t="${esc(r.id)}" ${r.on?'checked':''} aria-label="Accendi o spegni"><span></span></span></div><span class="res ${h.length?'y':''}">${!r.on?'Spenta':r.type==='crypto'?(h.length?'Scatta adesso':'Tutto tranquillo'):h.length?h.length+(h.length>1?' liste':' lista')+' negli ultimi 7 giorni':'Niente negli ultimi 7 giorni'}</span>${r.type==='mtg'&&h.length?`<button class="linkbtn" data-see="${esc(r.id)}">Vedi le liste →</button>`:''}<button class="linkbtn" data-x="${esc(r.id)}">Elimina</button></div>`}).join('');
+ const L=['<b>☀️ Magic Radar, buongiorno</b>'];
+ RULES.filter(r=>r.on).forEach(r=>{const h=rHits(r);if(r.type==='crypto'){if(h.length){const c=h[0];L.push(`${esc(c.sym)} ${eur(c.eur)} (${(c.ch24||0)>0?'+':''}${(c.ch24||0).toFixed(1).replace('.',',')}%): ${esc(rTitle(r))}`)}return}
+  const best=h.slice().sort((a,b)=>score(b)-score(a)).slice(0,3);L.push(`<b>${esc(rTitle(r))}</b>: ${h.length?h.length+(h.length>1?' liste':' lista'):'niente questa settimana'}`+best.map(x=>`\n• <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name==='deck'?x.archetype:x.name)}</a> ${rec(x)} (${esc(x.player)})`).join(''))});
+ $('bubble').innerHTML=L.join('\n\n')+'<small>08:00</small>';
+ store.set('rules',RULES)}
+$('rules').addEventListener('change',e=>{const r=RULES.find(x=>x.id===e.target.dataset.t);if(r){r.on=e.target.checked;rules()}});
+$('rules').addEventListener('click',e=>{const t=e.target.closest('[data-x],[data-see]');if(!t)return;if(t.dataset.x){RULES=RULES.filter(x=>x.id!==t.dataset.x);rules()}else{const r=RULES.find(x=>x.id===t.dataset.see);applyFilters({fArch:archOf(r),fRec:r.rec,fSrc:r.src,fCard:r.card||'',fDays:'7'});location.hash='liste'}});
+const syncAdd=()=>document.querySelectorAll('[data-k]').forEach(l=>l.hidden=l.dataset.k!==$('aType').value||(l.contains($('aVal'))&&$('aDir').value==='mv'));
+$('aType').addEventListener('change',syncAdd);$('aDir').addEventListener('change',syncAdd);
+$('add').addEventListener('submit',e=>{e.preventDefault();const id='r'+Date.now();
+ RULES.push($('aType').value==='crypto'?{id,type:'crypto',coin:$('aCoin').value,dir:$('aDir').value,val:+$('aVal').value||0,on:true}:{id,type:'mtg',arch:$('aArch').value,rec:$('aRec').value,src:$('aSrc').value,card:$('aCard').value.trim(),on:true});
+ rules();$('aCard').value=''});
+
+function openDeck(id){
+ const x=ITEMS.find(i=>i.id===id);if(!x)return;const L=D.lists[id]||[],dl=$('dlg');
+ const secs={};L.forEach(c=>(secs[c.sec]=secs[c.sec]||[]).push(c));
+ const main=L.filter(c=>c.sec!=='Sideboard'),side=L.filter(c=>c.sec==='Sideboard');
+ const curve=[0,0,0,0,0,0,0];main.forEach(c=>{const t=C(c.card).type||'';if(/Land/.test(t)&&!/\/\//.test(t))return;if(c.sec==='Land')return;curve[Math.min(6,Math.round(C(c.card).cmc||0))]+=c.q});const cm=Math.max(1,...curve);
+ const cv=c=>`<div class="cardv ${c.q>1?'stack':''}" title="${esc(c.card)}">${img(c.card)?`<img loading="lazy" src="${esc(img(c.card))}" alt="${esc(c.card)}">`:`<div class="noimg">${esc(c.card)}</div>`}${c.q>1?`<span class="q">×${c.q}</span>`:''}</div>`;
+ dl.innerHTML=`<div class="dh" ${bg(x.key)}><button class="x" id="dx" aria-label="Chiudi">×</button><div class="in"><span class="pill ${x.l===0&&x.w?'win':''}">${rec(x)}${x.rank&&!/^\d/.test(x.rank)?' · '+esc(x.rank):''}</span><h2 style="margin-top:8px">${esc(x.name==='deck'?x.archetype:x.name)}</h2><div class="mute">${esc(x.player)} · ${esc(x.event)} · ${fmtDate(x.date)}${x.players?' · '+x.players+' giocatori':''}</div></div></div>
+ <div class="dbody"><div class="acts">${L.length?'<button class="pri" id="cp">Copia per MTGO</button><button id="cpa">Copia per Arena</button>':''}<a href="${esc(x.url)}" target="_blank" rel="noopener">Apri su mtgdecks</a></div>
+ ${L.length?`<div><div class="secT">Curva di mana</div><div class="curve">${curve.map((n,i)=>`<div><i style="height:${n/cm*60}px"></i>${i===6?'6+':i}</div>`).join('')}</div></div>
+ ${Object.entries(secs).map(([s,cs])=>`<div><div class="secT">${esc({Creature:'Creature',Artifact:'Artefatti',Instant:'Istantanei',Sorcery:'Stregonerie',Land:'Terre',Enchantment:'Incantesimi',Sideboard:'Sideboard',Planeswalker:'Planeswalker'}[s]||s)} · ${cs.reduce((a,c)=>a+c.q,0)}</div><div class="vis">${cs.map(cv).join('')}</div></div>`).join('')}`:'<div class="empty">Il contenuto di questa lista arriva al prossimo controllo.</div>'}</div>`;
+ dl.showModal();dl.scrollTop=0;
+ $('dx').onclick=()=>dl.close();
+ const cp=(btn,arena)=>async()=>{const t=(arena?'Deck\n':'')+main.map(c=>c.q+' '+c.card).join('\n')+'\n\n'+(arena?'Sideboard\n':'')+side.map(c=>c.q+' '+c.card).join('\n');const old=btn.textContent;try{await navigator.clipboard.writeText(t);btn.textContent='Copiata ✓'}catch(e){btn.textContent='Copia non riuscita'}setTimeout(()=>btn.textContent=old,1800)};
+ if($('cp')){$('cp').onclick=cp($('cp'),0);$('cpa').onclick=cp($('cpa'),1)}}
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')e.target.close()});
+document.addEventListener('click',e=>{const d=e.target.closest('.dk');if(d)openDeck(d.dataset.id);const m=e.target.closest('.mrow');if(m&&!m.disabled){applyFilters({fArch:m.dataset.arch,fRec:'50',fSrc:'MTGO',fDays:'999',fCard:''});location.hash='liste'}});
+
+function applyFilters(o){F.forEach(i=>{if(i in o)$(i).value=o[i]});liste()}
+function route(){const v=(location.hash.slice(1)||'radar');const ok=['radar','liste','league','crypto','regole'].includes(v)?v:'radar';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('#tabs a,#bnav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok));window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+async function load(){
+ try{const r=await fetch('data.json?'+Date.now());D=await r.json()}catch(e){$('headline').textContent='Non riesco a leggere i dati. Riprova tra poco.';return}
+ ITEMS=D.items;CR=D.crypto||{};
+ const stale=(Date.now()-new Date(D.updated))>3*36e5;
+ $('dot').style.background=stale?'#ffb020':'';$('upd').textContent='Aggiornato '+ago(D.updated);
+ $('foot').textContent='Ultimo controllo: '+new Date(D.updated).toLocaleString('it-IT',{dateStyle:'medium',timeStyle:'short'})+'.';
+ const archs=[...new Set(ITEMS.map(x=>x.archetype))].sort((a,b)=>(b===D.archetypes[0])-(a===D.archetypes[0])||a.localeCompare(b));
+ $('fArch').innerHTML='<option value="*">Tutti gli archetipi</option>'+archs.map(a=>`<option>${esc(a)}</option>`).join('');
+ $('aArch').innerHTML=archs.map(a=>`<option>${esc(a)}</option>`).join('')+'<option value="*">Qualsiasi mazzo</option>';
+ $('aCoin').innerHTML=Object.entries(COINS).map(([k,s])=>`<option value="${k}">${s}</option>`).join('');
+ $('cardNames').innerHTML=[...new Set(Object.values(D.lists).flat().map(c=>c.card))].sort().map(n=>`<option value="${esc(n)}">`).join('');
+ const sv=store.get('filters',null);F.forEach(i=>{if(sv&&sv[i]!=null&&[...($(i).options||[])].some(o=>o.value===sv[i])||(i==='fCard'&&sv))$(i).value=sv[i]??''});
+ if(!sv)$('fArch').value=D.archetypes[0];
+ $('quick').innerHTML=QUICK.map(([t],i)=>`<button class="chip" data-q="${i}">${esc(t)}</button>`).join('');
+ $('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(b)applyFilters({fArch:D.archetypes[0],fRec:'any',fSrc:'all',fCard:'',...QUICK[b.dataset.q][1]})};
+ $('reset').onclick=()=>applyFilters({fArch:D.archetypes[0],fRec:'any',fSrc:'all',fDays:'7',fPl:'0',fPrice:'0',fCard:'',fSort:'date'});
+ F.forEach(i=>$(i).addEventListener(i==='fCard'?'input':'change',liste));
+ if(!RULES)RULES=DEF.map(r=>({...r}));
+ radar();liste();league();crypto();rules();syncAdd();route();liveCrypto();
+ store.set('lastVisit',D.updated>(lastVisit||'')?D.updated:lastVisit)}
+load();
+setInterval(async()=>{try{const r=await fetch('data.json?'+Date.now());const j=await r.json();if(j.updated!==D.updated)location.reload();else $('upd').textContent='Aggiornato '+ago(D.updated)}catch(e){}},5*6e4);
+}
+</script>
+</body>
+</html>

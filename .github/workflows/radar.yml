@@ -1,0 +1,49 @@
+name: Aggiorna Magic Radar
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # ogni ora, al minuto 17
+  workflow_dispatch:        # pulsante "Run workflow" per un controllo subito
+  push:
+    branches: [main]
+    paths: ["config.json", "scraper/**", "docs/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests beautifulsoup4 lxml
+      - name: Controlla mtgdecks, Scryfall e CoinGecko
+        run: python scraper/radar.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+      - name: Salva i dati
+        run: |
+          git config user.name "magic-radar-bot"
+          git config user.email "magic-radar-bot@users.noreply.github.com"
+          git add docs/data.json data/state.json
+          git diff --cached --quiet || (git commit -m "Dati $(date -u +'%Y-%m-%d %H:%M') UTC" && git push)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4
