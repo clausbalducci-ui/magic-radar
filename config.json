@@ -1,11 +1,22 @@
 {
   "format": "Pauper",
-  "archetypes": [{"name": "Orzhov Blade", "slug": "orzhov-blade"}],
+  "archetypes": [
+    {
+      "name": "Orzhov Blade",
+      "slug": "orzhov-blade",
+      "card": "Tithing Blade"
+    }
+  ],
   "archetype_pages": 2,
   "leagues": 4,
-  "max_new_lists": 60,
+  "max_new_lists": 40,
   "hero_card": "Tithing Blade",
-  "crypto": ["bitcoin", "ethereum", "solana", "ripple"],
+  "crypto": [
+    "bitcoin",
+    "ethereum",
+    "solana",
+    "ripple"
+  ],
   "digest_hour": 8,
   "site_url": "https://clausbalducci-ui.github.io/magic-radar/"
 }

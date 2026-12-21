@@ -23,8 +23,11 @@ S = requests.Session(); S.headers.update(UA)
 log = lambda *a: print(*a, file=sys.stderr, flush=True)
 
 
-def fetch(url):
-    """Pagina html. Prima diretto; se bloccato e c'è una chiave Firecrawl, passa da lì."""
+FC_BUDGET = [int(os.environ.get("FIRECRAWL_MAX", "15"))]
+
+
+def fetch(url, firecrawl=False):
+    """Pagina html. Prima diretto; se bloccato e c'è una chiave Firecrawl (solo dove serve), passa da lì."""
     if OFFLINE:
         f = Path(OFFLINE) / (re.sub(r"[^a-z0-9]+", "_", url.lower())[-120:] + ".html")
         return f.read_text() if f.exists() else ""
@@ -35,13 +38,16 @@ def fetch(url):
                 time.sleep(1.2)
                 return r.text
             log("http", r.status_code, url)
+            if r.status_code in (403, 404, 410):
+                break
         except requests.exceptions.InvalidURL as e:
             log("err", e, url); return ""
         except Exception as e:
             log("err", e, url)
         time.sleep(3 * (attempt + 1))
     key = os.environ.get("FIRECRAWL_API_KEY")
-    if key:
+    if key and firecrawl and FC_BUDGET[0] > 0:
+        FC_BUDGET[0] -= 1
         r = requests.post("https://api.firecrawl.dev/v2/scrape", timeout=90,
                           headers={"Authorization": f"Bearer {key}"},
                           json={"url": url, "formats": ["rawHtml"]})
@@ -134,6 +140,19 @@ def parse_league(html, url):
     return out
 
 
+def parse_arch_cards(html):
+    """Archetipo -> carta simbolo, dalla tabella degli archetipi di mtgdecks."""
+    soup = BeautifulSoup(html, "lxml")
+    out = {}
+    for tr in soup.select("#archetype-breakdown tr, table tr"):
+        img = tr.find("img", src=re.compile(r"/img/cropped/"))
+        a = tr.find("a", href=re.compile(r"/%s/[a-z0-9-]+$" % CFG["format"]))
+        if img and a:
+            name = requests.utils.unquote(img["src"].rsplit("/", 1)[-1]).rsplit(".", 1)[0]
+            out.setdefault(txt(a), name)
+    return out
+
+
 def parse_deck(html):
     soup = BeautifulSoup(html, "lxml")
     cards, sec = [], None
@@ -223,9 +242,14 @@ def main():
             u = absu(u)
             if u not in league_urls:
                 league_urls.append(u)
-    league = []
+    league, arch_cards = [], dict(state.get("arch_cards", {}))
     for u in league_urls[:CFG.get("leagues", 4)]:
-        league += parse_league(fetch(u), u)
+        h = fetch(u)
+        league += parse_league(h, u)
+        arch_cards.update(parse_arch_cards(h))
+    for a in CFG["archetypes"]:
+        if a.get("card"):
+            arch_cards[a["name"]] = a["card"]
     log("league", len(league_urls), "eventi,", len(league), "liste")
 
     if not decks and not league:
@@ -245,11 +269,17 @@ def main():
     tracked = {a["name"] for a in CFG["archetypes"]}
     want = [x for x in allx.values() if x["id"] not in lists and (x["archetype"] in tracked or x["w"] >= 5)]
     want.sort(key=lambda x: (x["archetype"] not in tracked, -(x["w"] - x["l"])))
+    fails = 0
     for x in want[:CFG.get("max_new_lists", 60)]:
-        c = parse_deck(fetch(x["url"]))
+        c = parse_deck(fetch(x["url"], firecrawl=x["archetype"] in tracked))
         if c:
-            lists[x["id"]] = c
-    names = sorted({c["card"] for l in lists.values() for c in l})
+            lists[x["id"]] = c; fails = 0
+        else:
+            fails += 1
+            if fails >= 3 and not os.environ.get("FIRECRAWL_API_KEY"):
+                log("Le pagine delle liste non rispondono: riprovo al prossimo giro.")
+                break
+    names = sorted({c["card"] for l in lists.values() for c in l} | set(arch_cards.values()))
     cards_cache = scryfall(names, cards_cache)
 
     for x in allx.values():
@@ -258,9 +288,11 @@ def main():
             spells = [c for c in l if c["sec"] not in ("Land", "Sideboard")]
             key = max(spells or l, key=lambda c: (c["q"], cards_cache.get(c["card"], {}).get("cmc", 0)))
             x["key"] = key["card"]
+        if not x.get("key") and arch_cards.get(x["archetype"]):
+            x["key"] = arch_cards[x["archetype"]]
 
     items = sorted(allx.values(), key=lambda x: (x["date"] or "", x["first_seen"]), reverse=True)
-    used = {c["card"] for x in items for c in lists.get(x["id"], [])}
+    used = {c["card"] for x in items for c in lists.get(x["id"], [])} | {x.get("key") for x in items}
     data = dict(updated=NOW.isoformat(timespec="minutes"), format=fmt,
                 archetypes=[a["name"] for a in CFG["archetypes"]],
                 hero=CFG.get("hero_card"), leagues=league_urls[:CFG.get("leagues", 4)],
@@ -294,7 +326,7 @@ def main():
 
     OUT_F.parent.mkdir(parents=True, exist_ok=True)
     OUT_F.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-    state.update(seen=seen, lists=lists, cards=cards_cache, sent=sorted(sent)[-2000:])
+    state.update(arch_cards=arch_cards, seen=seen, lists=lists, cards=cards_cache, sent=sorted(sent)[-2000:])
     STATE_F.parent.mkdir(parents=True, exist_ok=True)
     STATE_F.write_text(json.dumps(state, ensure_ascii=False, separators=(",", ":")))
     log("ok:", len(items), "liste,", len(data["lists"]), "complete,", len(data["cards"]), "carte")
